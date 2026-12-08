@@ -55,8 +55,10 @@ def update_google_sheet(top50: list[tuple[str, str, int]]) -> None:
     sh = gc.open_by_key(sheet_id)
     ws = sh.worksheet("Watchlist")
 
-    # 覆寫 Watchlist 分頁（A欄: code, B欄: name）
-    rows = [["code", "name"]] + [[code, name] for code, name, _ in top50]
+    # 符合 sheet.py 格式：A欄 stock_id、B欄 name、C欄 enabled
+    rows = [["stock_id", "name", "enabled"]] + [
+        [code, name, "TRUE"] for code, name, _ in top50
+    ]
     ws.clear()
     ws.update(range_name="A1", values=rows)
     print(f"成功更新 Watchlist：共 {len(top50)} 檔成交金額前 50 大個股")
