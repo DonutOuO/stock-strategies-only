@@ -84,8 +84,10 @@ def night_filter_note(night: dict | None) -> str:
         return "⚠️ 夜盤資料取得失敗，未套用夜盤濾鏡"
     big = CONFIG.get("night_gap_big", 1.5)
     tag = {"bull": "順風", "bear": "逆風", "flat": "中性"}[night["bias"]]
+    date_str = str(night.get("date", ""))
+    date_label = f" ({date_str[5:]})" if len(date_str) >= 10 else ""
     base = (
-        f"{night['emoji']} 昨晚夜盤 {night['pct']:+.2f}%"
+        f"{night['emoji']} 昨晚夜盤{date_label} {night['pct']:+.2f}%"
         f"（{night['label']}・{tag}）"
     )
     if night["bias"] == "bear" and night["pct"] <= -big:
