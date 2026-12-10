@@ -2,7 +2,7 @@ name: V3 Daily Signal
 
 on:
   schedule:
-    # Taiwan time 14:30 = UTC 06:30, after market close.
+    # Taiwan time 14:37 = UTC 06:37, after market close.
     - cron: "37 6 * * 1-5"
   workflow_dispatch:
 
