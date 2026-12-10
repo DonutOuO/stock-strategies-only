@@ -1,4 +1,4 @@
-"""Bounded, process-local screening jobs; external data requests remain sequential."""
+﻿"""Bounded, process-local screening jobs; external data requests remain sequential."""
 
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
@@ -7,9 +7,30 @@ import threading
 import time
 import uuid
 
+import numpy as np
+
 from stock_strategies.evaluate import evaluate
 from stock_strategies.market import apply_market_filter, get_market_state
 from stock_strategies.sheet import read_watchlist
+
+
+def _sanitize_jsonable(obj):
+    if isinstance(obj, dict):
+        return {str(k): _sanitize_jsonable(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple, set)):
+        return [_sanitize_jsonable(v) for v in obj]
+    if isinstance(obj, np.ndarray):
+        return [_sanitize_jsonable(v) for v in obj.tolist()]
+    if isinstance(obj, np.bool_):
+        return bool(obj)
+    if isinstance(obj, np.integer):
+        return int(obj)
+    if isinstance(obj, np.floating):
+        val = float(obj)
+        return None if np.isnan(val) or np.isinf(val) else val
+    if isinstance(obj, float) and (np.isnan(obj) or np.isinf(obj)):
+        return None
+    return obj
 
 
 def screen(strategy, limit=None, *, progress=None, cancel=None, delay=0.4):
@@ -49,7 +70,7 @@ def screen(strategy, limit=None, *, progress=None, cancel=None, delay=0.4):
     downgraded = apply_market_filter(results, market) if market_enabled else 0
     order = {"BUY": 0, "WATCH": 1, "SKIP": 2, "ERROR": 3}
     results.sort(key=lambda row: (order.get(row.get("action"), 4), -(row.get("signal_score") or 0)))
-    return {
+    return _sanitize_jsonable({
         "strategy": {"id": strategy["id"], "name": strategy["name"]},
         "market": market,
         "downgraded": downgraded,
@@ -58,7 +79,7 @@ def screen(strategy, limit=None, *, progress=None, cancel=None, delay=0.4):
             for action in order
         }},
         "results": results,
-    }
+    })
 
 
 class RunBusy(RuntimeError):
@@ -87,7 +108,7 @@ class RunManager:
                 self._done.pop(key, None)
 
     def _snapshot(self, job):
-        return deepcopy({key: value for key, value in job.items() if key != "finished"})
+        return _sanitize_jsonable(deepcopy({key: value for key, value in job.items() if key != "finished"}))
 
     def start(self, strategy, limit=None):
         with self._lock:
@@ -138,7 +159,7 @@ class RunManager:
         with self._lock:
             if job["status"] == "failed":
                 raise RuntimeError(job["error"])
-            return deepcopy(job["result"])
+            return _sanitize_jsonable(deepcopy(job["result"]))
 
     def get(self, key):
         with self._lock:
