@@ -1,10 +1,10 @@
 name: V3 Daily Signal
 
 on:
-  schedule:
+  #schedule:
     # Taiwan time 14:37 = UTC 06:37, after market close.
-    - cron: "37 6 * * 1-5"
-  workflow_dispatch:
+   # - cron: "37 6 * * 1-5"
+  workflow_dispatch: #改由外部定時器或手動觸發
 
 jobs:
   run-signal:
